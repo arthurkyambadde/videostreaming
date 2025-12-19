@@ -1,0 +1,23 @@
+.videoPlayerContainer {
+  position: relative;
+  width: 100%;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+}
+
+.videoElement {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.videoPlayerContainer:fullscreen {
+  border-radius: 0;
+}
+
+.videoPlayerContainer:fullscreen .videoElement {
+  width: 100vw;
+  height: 100vh;
+}

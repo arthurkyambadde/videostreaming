@@ -1,22 +1,33 @@
 import { memo } from 'react';
+import { BsSearch } from 'react-icons/bs';
+import { MdClose } from 'react-icons/md';
 import styles from './SearchBar.module.css';
 
-export const SearchBar = memo(({ value, onChange, placeholder = 'Search videos...' }) => {
-  const handleChange = (e) => {
-    if (onChange) {
-      onChange(e.target.value);
-    }
+const SearchBar = memo(({ value, onChange, placeholder }) => {
+  const handleClear = () => {
+    onChange('');
   };
 
   return (
     <div className={styles.searchBar}>
+      <BsSearch className={styles.searchIcon} />
       <input
         type="text"
         className={styles.searchInput}
         value={value}
-        onChange={handleChange}
+        onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-label="Search videos"
       />
+      {value && (
+        <button 
+          className={styles.clearButton}
+          onClick={handleClear}
+          aria-label="Clear search"
+        >
+          <MdClose size={20} />
+        </button>
+      )}
     </div>
   );
 });

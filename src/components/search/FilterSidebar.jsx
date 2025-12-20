@@ -1,99 +1,55 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import styles from './FilterSidebar.module.css';
+import { MOCK_VIDEOS } from '../../mocks/videoData.js';
 
-const CATEGORIES = [
-  'All',
-  'Technology',
-  'Education',
-  'Entertainment',
-  'Music',
-  'Sports',
-  'Food',
-  'Fitness',
-  'Lifestyle',
-  'Documentary',
-  'Automotive',
-  'Art',
-  'Photography',
-];
+const FilterSidebar = memo(({ selectedCategories, onCategoryChange }) => {
+  // Extract unique categories from videos
+  const categories = useMemo(() => {
+    const uniqueCategories = new Set();
+    MOCK_VIDEOS.forEach(video => {
+      if (video.category) {
+        uniqueCategories.add(video.category);
+      }
+    });
+    return ['All Categories', ...Array.from(uniqueCategories).sort()];
+  }, []);
 
-const DURATIONS = [
-  { label: 'All durations', value: 'all' },
-  { label: 'Under 4 minutes', value: 'short' },
-  { label: '4-20 minutes', value: 'medium' },
-  { label: 'Over 20 minutes', value: 'long' },
-];
-
-export const FilterSidebar = memo(({ 
-  selectedCategories = [],
-  selectedDuration = 'all',
-  onCategoryChange,
-  onDurationChange,
-  onClear 
-}) => {
-  const handleCategoryToggle = (category) => {
-    if (onCategoryChange) {
-      const newCategories = selectedCategories.includes(category)
-        ? selectedCategories.filter(c => c !== category)
-        : [...selectedCategories, category];
-      onCategoryChange(newCategories);
+  const handleCategoryClick = (category) => {
+    if (category === 'All Categories') {
+      onCategoryChange([]);
+    } else {
+      // Toggle category selection
+      if (selectedCategories.includes(category)) {
+        onCategoryChange(selectedCategories.filter(c => c !== category));
+      } else {
+        onCategoryChange([...selectedCategories, category]);
+      }
     }
   };
 
-  const handleDurationChange = (duration) => {
-    if (onDurationChange) {
-      onDurationChange(duration);
+  const isActive = (category) => {
+    if (category === 'All Categories') {
+      return selectedCategories.length === 0;
     }
+    return selectedCategories.includes(category);
   };
 
   return (
-    <div className={styles.filterSidebar}>
-      <h3 className={styles.filterTitle}>Filters</h3>
-      
-      <div className={styles.filterSection}>
-        <label className={styles.filterLabel}>Category</label>
-        {CATEGORIES.map((category) => (
-          <div 
+    <aside className={styles.sidebar}>
+      <h2 className={styles.title}>Categories</h2>
+      <nav className={styles.categoryList}>
+        {categories.map((category) => (
+          <button
             key={category}
-            className={styles.filterOption}
-            onClick={() => handleCategoryToggle(category)}
+            className={`${styles.categoryItem} ${isActive(category) ? styles.active : ''}`}
+            onClick={() => handleCategoryClick(category)}
+            aria-pressed={isActive(category)}
           >
-            <input
-              type="checkbox"
-              className={styles.checkbox}
-              checked={selectedCategories.includes(category)}
-              onChange={() => {}}
-            />
-            <span className={styles.optionLabel}>{category}</span>
-          </div>
+            {category}
+          </button>
         ))}
-      </div>
-
-      <div className={styles.filterSection}>
-        <label className={styles.filterLabel}>Duration</label>
-        {DURATIONS.map((duration) => (
-          <div 
-            key={duration.value}
-            className={styles.filterOption}
-            onClick={() => handleDurationChange(duration.value)}
-          >
-            <input
-              type="radio"
-              className={styles.checkbox}
-              checked={selectedDuration === duration.value}
-              onChange={() => {}}
-            />
-            <span className={styles.optionLabel}>{duration.label}</span>
-          </div>
-        ))}
-      </div>
-
-      {(selectedCategories.length > 0 || selectedDuration !== 'all') && (
-        <button className={styles.clearButton} onClick={onClear}>
-          Clear all filters
-        </button>
-      )}
-    </div>
+      </nav>
+    </aside>
   );
 });
 

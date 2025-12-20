@@ -1,7 +1,10 @@
 import { useCallback, useState, useMemo } from 'react';
+import { IoMdNotificationsOutline, IoMdSettings } from 'react-icons/io';
+import { BsChatDots, BsSearch } from 'react-icons/bs';
+import { MdClose, MdPlayArrow } from 'react-icons/md';
 import styles from './VideoStreamingApp.module.css';
 import VideoPlayer from './player/VideoPlayer.jsx';
-import VideoListItem from './playlist/VideoListItem.jsx';
+import VideoGridCard from './playlist/VideoGridCard.jsx';
 import SearchBar from './search/SearchBar.jsx';
 import FilterSidebar from './search/FilterSidebar.jsx';
 import { usePlaylist } from '../hooks/usePlaylist.js';
@@ -16,7 +19,10 @@ export const VideoStreamingApp = () => {
   // Search and filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategories, setSelectedCategories] = useState([]);
-  const [selectedDuration, setSelectedDuration] = useState('all');
+  const [showPlayer, setShowPlayer] = useState(false);
+  const [itemsToShow, setItemsToShow] = useState(12);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   
   // Filter videos based on search and filters
   const filteredVideos = useMemo(() => {
@@ -32,25 +38,14 @@ export const VideoStreamingApp = () => {
     }
     
     // Category filter
-    if (selectedCategories.length > 0 && !selectedCategories.includes('All')) {
+    if (selectedCategories.length > 0) {
       filtered = filtered.filter(video => 
         selectedCategories.includes(video.category)
       );
     }
     
-    // Duration filter
-    if (selectedDuration !== 'all') {
-      filtered = filtered.filter(video => {
-        const minutes = video.duration / 60;
-        if (selectedDuration === 'short') return minutes < 4;
-        if (selectedDuration === 'medium') return minutes >= 4 && minutes <= 20;
-        if (selectedDuration === 'long') return minutes > 20;
-        return true;
-      });
-    }
-    
     return filtered;
-  }, [playlistWithVideos?.videos, searchQuery, selectedCategories, selectedDuration]);
+  }, [playlistWithVideos?.videos, searchQuery, selectedCategories]);
   
   // Initialize playlist hook with filtered videos
   const {
@@ -62,9 +57,17 @@ export const VideoStreamingApp = () => {
     hasNext,
   } = usePlaylist(filteredVideos);
   
+  // Get videos to display (with pagination)
+  const displayedVideos = useMemo(() => {
+    return videos.slice(0, itemsToShow);
+  }, [videos, itemsToShow]);
+  
   // Handle video selection
   const handleVideoSelect = useCallback((video) => {
     goToVideoId(video.id);
+    setShowPlayer(true);
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [goToVideoId]);
   
   // Handle video end - auto-advance if enabled
@@ -79,87 +82,240 @@ export const VideoStreamingApp = () => {
     console.error('Video player error:', error);
   }, []);
   
-  // Clear all filters
-  const handleClearFilters = useCallback(() => {
-    setSearchQuery('');
-    setSelectedCategories([]);
-    setSelectedDuration('all');
+  // Handle load more
+  const handleLoadMore = useCallback(() => {
+    setItemsToShow(prev => prev + 12);
+  }, []);
+  
+  // Close player
+  const handleClosePlayer = useCallback(() => {
+    setShowPlayer(false);
+  }, []);
+  
+  // Toggle notifications
+  const handleToggleNotifications = useCallback(() => {
+    setShowNotifications(prev => !prev);
+    setShowSettings(false);
+  }, []);
+  
+  // Toggle settings
+  const handleToggleSettings = useCallback(() => {
+    setShowSettings(prev => !prev);
+    setShowNotifications(false);
+  }, []);
+  
+  // Handle messages (placeholder)
+  const handleMessages = useCallback(() => {
+    alert('Messages feature coming soon!');
   }, []);
   
   return (
     <div className={styles.appContainer}>
+      {/* Header */}
       <header className={styles.appHeader}>
         <div className={styles.headerLeft}>
-          <div className={styles.logo}>SF</div>
-          <h1 className={styles.appTitle}>StreamForge Pro</h1>
+          <div className={styles.logo}>
+            <MdPlayArrow className={styles.logoIcon} />
+            <span className={styles.logoText}>VIDEO LITE</span>
+          </div>
         </div>
         
         <div className={styles.headerCenter}>
           <SearchBar 
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search videos..."
+            placeholder="Search for Video / Channel / Keyword"
           />
         </div>
         
-        <span className={styles.badge}>Pro</span>
+        <div className={styles.headerRight}>
+          <button 
+            className={styles.iconButton} 
+            onClick={handleToggleNotifications}
+            aria-label="Notifications"
+            title="Notifications"
+          >
+            <IoMdNotificationsOutline size={22} />
+          </button>
+          <button 
+            className={styles.iconButton}
+            onClick={handleMessages}
+            aria-label="Messages"
+            title="Messages"
+          >
+            <BsChatDots size={20} />
+          </button>
+          <button 
+            className={styles.iconButton}
+            onClick={handleToggleSettings}
+            aria-label="Settings"
+            title="Settings"
+          >
+            <IoMdSettings size={22} />
+          </button>
+        </div>
       </header>
       
+      {/* Notifications Panel */}
+      {showNotifications && (
+        <div className={styles.dropdownPanel}>
+          <div className={styles.panelHeader}>
+            <h3>Notifications</h3>
+            <button onClick={handleToggleNotifications} aria-label="Close">
+              <MdClose size={20} />
+            </button>
+          </div>
+          <div className={styles.panelContent}>
+            <div className={styles.notificationItem}>
+              <p className={styles.notificationTitle}>New video uploaded</p>
+              <p className={styles.notificationTime}>2 hours ago</p>
+            </div>
+            <div className={styles.notificationItem}>
+              <p className={styles.notificationTitle}>Your playlist was updated</p>
+              <p className={styles.notificationTime}>5 hours ago</p>
+            </div>
+            <div className={styles.notificationItem}>
+              <p className={styles.notificationTitle}>New comment on your video</p>
+              <p className={styles.notificationTime}>1 day ago</p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Settings Panel */}
+      {showSettings && (
+        <div className={styles.dropdownPanel}>
+          <div className={styles.panelHeader}>
+            <h3>Settings</h3>
+            <button onClick={handleToggleSettings} aria-label="Close">
+              <MdClose size={20} />
+            </button>
+          </div>
+          <div className={styles.panelContent}>
+            <button className={styles.settingItem}>
+              Account Settings
+            </button>
+            <button className={styles.settingItem}>
+              Privacy & Security
+            </button>
+            <button className={styles.settingItem}>
+              Playback Settings
+            </button>
+            <button className={styles.settingItem}>
+              Notifications
+            </button>
+            <button className={styles.settingItem}>
+              Help & Support
+            </button>
+            <button className={`${styles.settingItem} ${styles.danger}`}>
+              Sign Out
+            </button>
+          </div>
+        </div>
+      )}
+      
+      {/* Video Player Modal */}
+      {showPlayer && currentVideo && (
+        <div className={styles.playerModal} onClick={handleClosePlayer}>
+          <div className={styles.playerModalContent} onClick={(e) => e.stopPropagation()}>
+            <button 
+              className={styles.closeButton}
+              onClick={handleClosePlayer}
+              aria-label="Close player"
+            >
+              <MdClose size={24} />
+            </button>
+            <VideoPlayer
+              key={currentVideo.id}
+              video={currentVideo}
+              onVideoEnd={handleVideoEnd}
+              onError={handleError}
+            />
+            <div className={styles.videoInfo}>
+              <h2 className={styles.videoTitle}>{currentVideo.title}</h2>
+              <div className={styles.videoMeta}>
+                <span>{currentVideo.views} views</span>
+                <span>•</span>
+                <span>{currentVideo.uploadedAt}</span>
+                <span>•</span>
+                <span>{currentVideo.category}</span>
+              </div>
+              {currentVideo.description && (
+                <p className={styles.videoDescription}>
+                  {currentVideo.description}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Main Content */}
       <div className={styles.appContent}>
-        {/* Left Column - Filters */}
-        <div className={styles.filterColumn}>
+        {/* Sidebar */}
+        <aside className={styles.sidebarColumn}>
           <FilterSidebar
             selectedCategories={selectedCategories}
-            selectedDuration={selectedDuration}
             onCategoryChange={setSelectedCategories}
-            onDurationChange={setSelectedDuration}
-            onClear={handleClearFilters}
           />
-        </div>
+        </aside>
         
-        {/* Center Column - Player */}
-        <div className={styles.mainColumn}>
-          {currentVideo && (
-            <>
-              <div className={styles.playerSection}>
-                <VideoPlayer
-                  key={currentVideo.id}
-                  video={currentVideo}
-                  onVideoEnd={handleVideoEnd}
-                  onError={handleError}
-                />
-              </div>
-              
-              <div className={styles.videoInfo}>
-                <h2 className={styles.videoTitle}>{currentVideo.title}</h2>
-                {currentVideo.description && (
-                  <p className={styles.videoDescription}>
-                    {currentVideo.description}
-                  </p>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-        
-        {/* Right Column - Video List */}
-        <div className={styles.sidebarColumn}>
-          <h3 className={styles.sidebarTitle}>
-            {searchQuery || selectedCategories.length > 0 || selectedDuration !== 'all' 
-              ? `${videos.length} results` 
-              : 'All Videos'}
-          </h3>
-          <div className={styles.videoList}>
-            {videos.map((video) => (
-              <VideoListItem
+        {/* Main Content Area */}
+        <main className={styles.mainColumn}>
+          {/* Results Header */}
+          <div className={styles.resultsHeader}>
+            <h1 className={styles.resultsTitle}>
+              {searchQuery || selectedCategories.length > 0 
+                ? `${videos.length} results` 
+                : 'All Videos'}
+            </h1>
+            <div className={styles.viewOptions}>
+              <span className={styles.viewCount}>
+                Showing {displayedVideos.length} of {videos.length}
+              </span>
+            </div>
+          </div>
+          
+          {/* Video Grid */}
+          <div className={styles.videoGrid}>
+            {displayedVideos.map((video, index) => (
+              <VideoGridCard
                 key={video.id}
                 video={video}
-                isActive={video.id === currentVideo?.id}
                 onClick={handleVideoSelect}
+                featured={index < 3} // First 3 videos are featured
               />
             ))}
           </div>
-        </div>
+          
+          {/* Load More Button */}
+          {itemsToShow < videos.length && (
+            <div className={styles.loadMoreContainer}>
+              <button 
+                className={styles.loadMoreButton}
+                onClick={handleLoadMore}
+              >
+                Load More
+              </button>
+            </div>
+          )}
+          
+          {/* No Results */}
+          {videos.length === 0 && (
+            <div className={styles.noResults}>
+              <p>No videos found matching your criteria.</p>
+              <button 
+                className={styles.clearFiltersButton}
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategories([]);
+                }}
+              >
+                Clear Filters
+              </button>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );
